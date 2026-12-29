@@ -4,3 +4,5 @@
 !.gitignore
 !README.md
 !*.ps1
+!docs/
+!docs/screenshot.webp
