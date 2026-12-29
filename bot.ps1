@@ -49,17 +49,21 @@ function Show-Favorites {
 function Get-AllPosts {
     $known = @{}
     # A digest entry wins over an added link with the same code.
-    $fromDigests = @(foreach ($day in (Get-Days)) {
+    $posts = @(foreach ($day in (Get-Days)) {
+            # A digest arrives in the morning, so links sent later that day are newer.
+            $date = [datetime]::ParseExact($day.BaseName, 'yyyy-MM-dd', $null).AddHours(8)
+            $place = 0
             foreach ($p in (Get-Paragraphs $day.FullName)) {
                 if ($p -notmatch '^\d{2} — ') { continue }
                 $code = Get-PostCode $p
-                if ($code -and -not $known.ContainsKey($code)) { $known[$code] = $true; [pscustomobject]@{ Code = $code; Text = $p } }
+                if ($code -and -not $known.ContainsKey($code)) { $known[$code] = $true; [pscustomobject]@{ Code = $code; Text = $p; Date = $date; Place = $place++ } }
             }
         })
-    foreach ($f in (Get-AddedFiles)) {
-        if (-not $known.ContainsKey($f.BaseName)) { [pscustomobject]@{ Code = $f.BaseName; Text = "$(Get-Content $f.FullName -Raw -Encoding UTF8)".Trim() } }
-    }
-    $fromDigests
+    $posts += @(foreach ($f in (Get-AddedFiles)) {
+            if (-not $known.ContainsKey($f.BaseName)) { [pscustomobject]@{ Code = $f.BaseName; Text = "$(Get-Content $f.FullName -Raw -Encoding UTF8)".Trim(); Date = $f.CreationTime; Place = 0 } }
+        })
+    # Place keeps the order inside one digest.
+    $posts | Sort-Object @{ Expression = 'Date'; Descending = $true }, @{ Expression = 'Place' }
 }
 
 function Find-Posts([string]$Query) {
