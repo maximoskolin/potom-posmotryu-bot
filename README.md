@@ -4,6 +4,8 @@
 
 Личный Telegram-бот для того, что сохраняешь «на потом» и не открываешь: видео из Instagram и ссылки.
 
+*Watch later: a personal Telegram bot for saved Instagram videos and links, with notes, favourites, search and AI answers (DeepSeek via OpenRouter). Written in PowerShell. The bot speaks Russian.*
+
 ## Что умеет
 
 - Показывает сводки по сохранённым видео: о чём они и какие там ссылки.
