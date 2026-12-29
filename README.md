@@ -49,4 +49,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\send-telegram.ps1 -Setup
 powershell -NoProfile -ExecutionPolicy Bypass -File .\bot.ps1
 ```
 
-В коде остались настройки под моего бота: имя `chto_sohranil_bot` в `bot.ps1` и обращение по имени в `ai.ps1`. Для своего бота замени их.
+В коде остались настройки под моего бота: имя `chto_sohranil_bot` в `bot.ps1`, обращение по имени в `ai.ps1`, номера значков на кнопках в `tg-common.ps1` и в приветствии в `bot.ps1`. Для своего бота замени их. Свои значки работают, только если у владельца бота есть Telegram Premium: без него убери `icon_custom_emoji_id` и теги `tg-emoji`.
+
+Аватарка не входит в репозиторий: чтобы `setup-profile.ps1` поставил её, положи рядом свой `avatar.mp4`.

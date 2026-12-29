@@ -109,7 +109,12 @@ function Add-Link([string]$Url) {
     $path = Join-Path $addedDir "$code.md"
     $old = if (Test-Path $path) { "$(Get-Content $path -Raw -Encoding UTF8)".Trim() }
     if ($old -and -not $old.Contains($pendingMark)) { Send-Paragraph $owner $old $false; return }
-    $number = if ($old -match '^(\d{2}) — ') { [int]$Matches[1] } else { (Get-AddedFiles).Count + 1 }
+    $number = if ($old -match '^(\d{2}) — ') { [int]$Matches[1] }
+    else {
+        # One above the highest number, so deleting an entry does not repeat numbers.
+        $used = @(Get-AddedFiles | ForEach-Object { if ("$(Get-Content $_.FullName -TotalCount 1 -Encoding UTF8)" -match '^(\d{2}) — ') { [int]$Matches[1] } })
+        1 + ($used | Measure-Object -Maximum).Maximum
+    }
     $summary = Get-LinkSummary $Url
     if ($summary) { $text = (@(Format-Added $number $summary.Title $summary.Short $Url) + $summary.Links) -join "`n" }
     else { $text = @(Format-Added $number ([Uri]$Url).Host $pendingMark $Url) -join "`n" }

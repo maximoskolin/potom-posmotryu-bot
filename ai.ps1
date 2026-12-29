@@ -55,7 +55,7 @@ function Test-AnswerLinks([string]$Answer, [string]$Records, [string]$Question) 
     $Answer = ($Answer -replace '(?m)^[^\n.!?]{0,60}:[ \t]*(?=\n[ \t]*\n|\n?\z)', '' -replace '\n{3,}', "`n`n").Trim()
     if ($found) { $Answer += "`n`nСсылки найдены поиском." }
     # When a link was asked for but none survived, show the pages the search really returned.
-    elseif ($Question -match 'ссылк|сайт|поищи|найди' -and $script:aiSources.Count) {
+    elseif ($Answer -notmatch 'https?://' -and $Question -match 'ссылк|сайт|поищи|найди' -and $script:aiSources.Count) {
         $list = @($script:aiSources | Select-Object -Unique | Where-Object { -not $Answer.Contains($_) } | Where-Object { try { [bool](Get-PageHtml $_) } catch { $false } } | Select-Object -First 3)
         if ($list.Count) { $Answer += "`n`nЧто нашёл поиск (сайты могут быть не официальными):`n" + ($list -join "`n") }
     }

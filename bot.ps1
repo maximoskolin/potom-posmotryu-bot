@@ -40,7 +40,7 @@ $btnFav = 'Избранное'
 
 function Show-Favorites {
     $files = @(Get-ChildItem $favDir -Filter '*.md' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime)
-    if (-not $files.Count) { Send-Text $owner 'В избранном пока пусто. Нажми «☆ В избранное» под любым видео.' $menu; return }
+    if (-not $files.Count) { Send-Text $owner "В избранном пока пусто. Нажми $markBookmark «В избранное» под любым видео." $menu; return }
     Send-Text $owner "<b>ИЗБРАННОЕ: $($files.Count)</b>" $menu
     foreach ($f in $files) { Send-Paragraph $owner "$(Get-Content $f.FullName -Raw -Encoding UTF8)".Trim() $false }
 }
@@ -83,7 +83,7 @@ function Request-Note([string]$Code) {
     $post = Get-AllPosts | Where-Object { $_.Code -ceq $Code } | Select-Object -First 1
     $name = 'видео'
     if ($post -and $post.Text -match '^\d{2} — ([^\r\n]+)') { $name = '«' + (Protect-Html $Matches[1]) + '»' }
-    Send-Text $owner "<a href=`"https://t.me/chto_sohranil_bot?start=note_$Code`">✎</a> Заметка к $name`nНапиши её ответом на это сообщение." @{ force_reply = $true; input_field_placeholder = 'Например: попробовать на выходных' }
+    Send-Text $owner "$markPencil <a href=`"https://t.me/chto_sohranil_bot?start=note_$Code`">Заметка</a> к $name`nНапиши её ответом на это сообщение." @{ force_reply = $true; input_field_placeholder = 'Например: попробовать на выходных' }
 }
 
 function Get-NoteCode($Prompt) {
@@ -97,7 +97,7 @@ function Save-Note([string]$Code, [string]$Text) {
     New-Item -ItemType Directory -Force $noteDir | Out-Null
     $short = if ($Text.Length -gt 500) { $Text.Substring(0, 500) } else { $Text }
     [IO.File]::WriteAllText($path, $short.Trim(), (New-Object Text.UTF8Encoding $false))
-    Send-Text $owner '✎ Заметку сохранил.' $menu
+    Send-Text $owner "$markPencil Заметку сохранил." $menu
 }
 
 # Links written in a message, including ones hidden under words.
@@ -114,14 +114,14 @@ function Get-Links($Message) {
 
 function Show-Notes {
     $files = @(Get-ChildItem $noteDir -Filter '*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime)
-    if (-not $files.Count) { Send-Text $owner 'Заметок пока нет. Нажми «✎ Заметка» под любым видео.' $menu; return }
+    if (-not $files.Count) { Send-Text $owner "Заметок пока нет. Нажми $markPencil «Заметка» под любым видео." $menu; return }
     Send-Text $owner "<b>ЗАМЕТКИ: $($files.Count)</b>" $menu
     $posts = @(Get-AllPosts)
     foreach ($f in $files) {
         $post = $posts | Where-Object { $_.Code -ceq $f.BaseName } | Select-Object -First 1
         # Send-Paragraph adds the note itself under the post.
         if ($post) { Send-Paragraph $owner $post.Text $false }
-        else { Send-Text $owner ('✎ <i>' + (Protect-Html (Get-Note $f.BaseName)) + '</i>') @{ inline_keyboard = @(, @(, @{ text = '✕ Удалить заметку'; callback_data = "x:$($f.BaseName)" })) } }
+        else { Send-Text $owner ($markPencil + ' <i>' + (Protect-Html (Get-Note $f.BaseName)) + '</i>') @{ inline_keyboard = @(, @(, @{ text = 'Удалить заметку'; icon_custom_emoji_id = $iconCross; callback_data = "x:$($f.BaseName)" })) } }
     }
 }
 
@@ -152,7 +152,7 @@ while ($true) {
                     Invoke-Tg 'answerCallbackQuery' @{ callback_query_id = $q.id; text = 'Заметку удалил' } | Out-Null
                     $keys = if (Get-AllPosts | Where-Object { $_.Code -ceq $code }) { Get-PostButtons $code } else { @{ inline_keyboard = @() } }
                     Invoke-Tg 'editMessageReplyMarkup' @{ chat_id = $owner; message_id = $q.message.message_id; reply_markup = $keys } | Out-Null
-                    Send-Text $owner '✕ Заметку удалил.' $menu
+                    Send-Text $owner "$markCross Заметку удалил." $menu
                     continue
                 }
                 if ($q.data -cmatch '^r:([A-Za-z0-9_-]{5,40})$') {
@@ -162,7 +162,7 @@ while ($true) {
                     # Telegram refuses to delete old messages; then only the buttons go.
                     try { Invoke-Tg 'deleteMessage' @{ chat_id = $owner; message_id = $q.message.message_id } | Out-Null }
                     catch { Invoke-Tg 'editMessageReplyMarkup' @{ chat_id = $owner; message_id = $q.message.message_id; reply_markup = @{ inline_keyboard = @() } } | Out-Null }
-                    Send-Text $owner '✕ Удалил из ссылок.' $menu
+                    Send-Text $owner "$markCross Удалил из ссылок." $menu
                     continue
                 }
                 if ($q.data -cmatch '^n:([A-Za-z0-9_-]{5,40})$') {
@@ -190,13 +190,11 @@ while ($true) {
             if ("$($u.message.chat.id)" -ne $owner) { continue }
             $m = $u.message
             $text = "$($m.text)".Trim()
-            # Keyboards sent earlier still have an icon before the word.
-            $button = $text -replace '^[●○▪▫★✎✚] ', ''
-            if ($button -eq $btnFav -or $text -eq '/fav') { Show-Favorites }
-            elseif ($button -eq 'Заметки' -or $text -eq '/notes') { Show-Notes }
-            elseif ($button -eq $btnLast -or $text -eq '/last') { Show-Last }
-            elseif ($button -eq $btnDays -or $text -eq '/days') { Show-Days }
-            elseif ($button -eq 'Ссылки' -or $button -eq 'Добавленное' -or $text -eq '/links' -or $text -eq '/added') { Show-Added }
+            if ($text -eq $btnFav -or $text -eq '/fav') { Show-Favorites }
+            elseif ($text -eq 'Заметки' -or $text -eq '/notes') { Show-Notes }
+            elseif ($text -eq $btnLast -or $text -eq '/last') { Show-Last }
+            elseif ($text -eq $btnDays -or $text -eq '/days') { Show-Days }
+            elseif ($text -eq 'Ссылки' -or $text -eq '/links') { Show-Added }
             elseif ($code = Get-NoteCode $m.reply_to_message) { if ($text) { Save-Note $code $text } }
             else {
                 $links = Get-Links $m

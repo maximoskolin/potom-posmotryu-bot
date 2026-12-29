@@ -13,5 +13,6 @@ Invoke-Tg 'setMyCommands' @{ commands = @(
 Write-Output 'Description and commands: ok'
 
 $photo = Join-Path $PSScriptRoot 'avatar.mp4'
+if (-not (Test-Path $photo)) { Write-Output 'Avatar: no avatar.mp4, skipped.'; return }
 $answer = & curl.exe -s -m 60 -F 'photo={\"type\":\"animated\",\"animation\":\"attach://file\"}' -F "file=@$photo;type=video/mp4" "$api/setMyProfilePhoto"
 Write-Output "Avatar: $answer"

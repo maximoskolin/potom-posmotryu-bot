@@ -56,6 +56,14 @@ $menu = @{ keyboard = @(@(@{ text = 'Свежее'; icon_custom_emoji_id = '5303
 
 $noteDir = Join-Path $PSScriptRoot 'notes'
 
+$iconBookmark = '5305639840245657132'
+$iconPencil = '5303436229965035790'
+$iconCross = '5303226339208247703'
+# The same icons inside message text; the letter between the tags is shown without Premium.
+$markBookmark = "<tg-emoji emoji-id='$iconBookmark'>🔖</tg-emoji>"
+$markPencil = "<tg-emoji emoji-id='$iconPencil'>✏️</tg-emoji>"
+$markCross = "<tg-emoji emoji-id='$iconCross'>❌</tg-emoji>"
+
 # A post is identified by its Instagram code, or by a hash of its first link.
 function Get-PostCode([string]$Post) {
     if ($Post -match 'instagram\.com/(?:p|reel)/([A-Za-z0-9_-]{5,40})') { return $Matches[1] }
@@ -72,11 +80,11 @@ function Get-Note([string]$Code) {
 }
 
 function Get-PostButtons([string]$Code) {
-    if (Test-Path (Join-Path $favDir "$Code.md")) { $fav = @{ text = '✕ Из избранного'; callback_data = "u:$Code" } }
-    else { $fav = @{ text = '☆ В избранное'; callback_data = "f:$Code" } }
-    $rows = @(, @($fav, @{ text = '✎ Заметка'; callback_data = "n:$Code" }))
-    if (Get-Note $Code) { $rows += , @(, @{ text = '✕ Удалить заметку'; callback_data = "x:$Code" }) }
-    if (Test-Path (Join-Path $PSScriptRoot "added\$Code.md")) { $rows += , @(, @{ text = '✕ Удалить из ссылок'; callback_data = "r:$Code" }) }
+    if (Test-Path (Join-Path $favDir "$Code.md")) { $fav = @{ text = 'Из избранного'; icon_custom_emoji_id = $iconCross; callback_data = "u:$Code" } }
+    else { $fav = @{ text = 'В избранное'; icon_custom_emoji_id = $iconBookmark; callback_data = "f:$Code" } }
+    $rows = @(, @($fav, @{ text = 'Заметка'; icon_custom_emoji_id = $iconPencil; callback_data = "n:$Code" }))
+    if (Get-Note $Code) { $rows += , @(, @{ text = 'Удалить заметку'; icon_custom_emoji_id = $iconCross; callback_data = "x:$Code" }) }
+    if (Test-Path (Join-Path $PSScriptRoot "added\$Code.md")) { $rows += , @(, @{ text = 'Удалить из ссылок'; icon_custom_emoji_id = $iconCross; callback_data = "r:$Code" }) }
     @{ inline_keyboard = $rows }
 }
 
@@ -96,11 +104,12 @@ function Send-Paragraph([string]$ChatId, [string]$Paragraph, [bool]$Title) {
     $blocks = @(ConvertTo-TgBlocks $Paragraph.Trim() $Title)
     if ($markup) {
         $note = Get-Note $code
-        if ($note) { $blocks += '✎ <i>' + (Protect-Html $note) + '</i>' }
+        if ($note) { $blocks += $markPencil + ' <i>' + (Protect-Html $note) + '</i>' }
     }
     $part = ''
     foreach ($block in $blocks) {
-        if ($part.Length + $block.Length + 1 -gt 4000) { Send-Text $ChatId $part; $part = '' }
+        # An empty message is refused, so a long first block does not flush.
+        if ($part -and $part.Length + $block.Length + 1 -gt 4000) { Send-Text $ChatId $part; $part = '' }
         $part += $block + "`n"
     }
     if ($part.Trim()) { Send-Text $ChatId $part $markup }
