@@ -10,8 +10,8 @@ if (-not $created) { Write-Output 'The bot is already running.'; return }
 $owner = "$(Get-Content $chatPath -Raw)".Trim()
 $digests = Join-Path $PSScriptRoot 'digests'
 
-$btnLast = '▪ Свежее'
-$btnDays = '▫ Архив'
+$btnLast = 'Свежее'
+$btnDays = 'Архив'
 $months = 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
 
 function Get-Days {
@@ -36,7 +36,7 @@ function Show-Days {
     Send-Text $owner '<b>АРХИВ</b>' @{ inline_keyboard = $rows }
 }
 
-$btnFav = '★ Избранное'
+$btnFav = 'Избранное'
 
 function Show-Favorites {
     $files = @(Get-ChildItem $favDir -Filter '*.md' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime)
@@ -134,7 +134,7 @@ function Add-Favorite([string]$Code) {
 }
 
 function Show-Welcome {
-    Send-Text $owner "<b>ПОТОМ ПОСМОТРЮ</b>`n`nКаждое утро: новые видео из «Сохранённого», ссылки и что это такое.`n`n▪ Свежее: последняя сводка`n▫ Архив: прошлые дни`n★ Избранное: что отложено`n✎ Заметки: что ты записал`n✚ Ссылки: то, что ты прислал`n`nНапиши слово, и я найду его в сводках и заметках.`nЗадай вопрос фразой, и ответит DeepSeek.`nОтветь на карточку, и вопрос будет именно о ней.`nПришли или перешли ссылку, и я разберу её и добавлю в «Ссылки»." $menu
+    Send-Text $owner "<b>ПОТОМ ПОСМОТРЮ</b>`n`nКаждое утро: новые видео из «Сохранённого», ссылки и что это такое.`n`n<tg-emoji emoji-id='5303403695587767445'>⚡</tg-emoji> Свежее: последняя сводка`n<tg-emoji emoji-id='5305320737060466797'>📦</tg-emoji> Архив: прошлые дни`n<tg-emoji emoji-id='5305639840245657132'>🔖</tg-emoji> Избранное: что отложено`n<tg-emoji emoji-id='5303436229965035790'>✏️</tg-emoji> Заметки: что ты записал`n<tg-emoji emoji-id='5305735257239106014'>📎</tg-emoji> Ссылки: то, что ты прислал`n`nНапиши слово, и я найду его в сводках и заметках.`nЗадай вопрос фразой, и ответит DeepSeek.`nОтветь на карточку, и вопрос будет именно о ней.`nПришли или перешли ссылку, и я разберу её и добавлю в «Ссылки»." $menu
 }
 
 $offset = 0
@@ -190,11 +190,13 @@ while ($true) {
             if ("$($u.message.chat.id)" -ne $owner) { continue }
             $m = $u.message
             $text = "$($m.text)".Trim()
-            if ($text -eq $btnFav -or $text -eq '/fav') { Show-Favorites }
-            elseif ($text -eq '✎ Заметки' -or $text -eq '/notes') { Show-Notes }
-            elseif ($text -eq $btnLast -or $text -eq '/last') { Show-Last }
-            elseif ($text -eq $btnDays -or $text -eq '/days') { Show-Days }
-            elseif ($text -eq '✚ Ссылки' -or $text -eq '✚ Добавленное' -or $text -eq '/links' -or $text -eq '/added') { Show-Added }
+            # Keyboards sent earlier still have an icon before the word.
+            $button = $text -replace '^[●○▪▫★✎✚] ', ''
+            if ($button -eq $btnFav -or $text -eq '/fav') { Show-Favorites }
+            elseif ($button -eq 'Заметки' -or $text -eq '/notes') { Show-Notes }
+            elseif ($button -eq $btnLast -or $text -eq '/last') { Show-Last }
+            elseif ($button -eq $btnDays -or $text -eq '/days') { Show-Days }
+            elseif ($button -eq 'Ссылки' -or $button -eq 'Добавленное' -or $text -eq '/links' -or $text -eq '/added') { Show-Added }
             elseif ($code = Get-NoteCode $m.reply_to_message) { if ($text) { Save-Note $code $text } }
             else {
                 $links = Get-Links $m

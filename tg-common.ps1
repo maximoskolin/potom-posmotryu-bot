@@ -51,7 +51,8 @@ function ConvertTo-TgBlocks([string]$Text, [bool]$Title) {
 }
 
 $favDir = Join-Path $PSScriptRoot 'favorites'
-$menu = @{ keyboard = @(@(@{ text = '▪ Свежее' }, @{ text = '▫ Архив' }), @(@{ text = '★ Избранное' }, @{ text = '✎ Заметки' }), @(, @{ text = '✚ Ссылки' })); resize_keyboard = $true; is_persistent = $true }
+# Icons come from the bot's emoji set icons_by_chto_sohranil_bot; they need the owner's Telegram Premium.
+$menu = @{ keyboard = @(@(@{ text = 'Свежее'; icon_custom_emoji_id = '5303403695587767445' }, @{ text = 'Архив'; icon_custom_emoji_id = '5305320737060466797' }), @(@{ text = 'Избранное'; icon_custom_emoji_id = '5305639840245657132' }, @{ text = 'Заметки'; icon_custom_emoji_id = '5303436229965035790' }), @(, @{ text = 'Ссылки'; icon_custom_emoji_id = '5305735257239106014' })); resize_keyboard = $true; is_persistent = $true }
 
 $noteDir = Join-Path $PSScriptRoot 'notes'
 
